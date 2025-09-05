@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Healthcare Translator - Doctor & Patient</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f5f5f5;
+      color: #333;
+    }
+    header {
+      background: #0077b6;
+      color: white;
+      text-align: center;
+      padding: 1rem;
+    }
+    .container {
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      flex-wrap: wrap;
+    }
+    .panel {
+      flex: 1;
+      min-width: 280px;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .panel h2 {
+      margin-top: 0;
+      color: #0077b6;
+    }
+    .lang-select {
+      margin-bottom: 15px;
+    }
+    select {
+      padding: 6px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      width: 100%;
+    }
+    .transcripts {
+      margin-top: 15px;
+    }
+    .block {
+      margin-bottom: 15px;
+    }
+    .block h4 {
+      margin: 0 0 5px;
+      color: #0096c7;
+    }
+    .output {
+      min-height: 60px;
+      padding: 10px;
+      background: #fafafa;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      overflow-y: auto;
+    }
+    .controls {
+      text-align: center;
+      margin-top: 10px;
+    }
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      margin: 5px;
+      cursor: pointer;
+      color: white;
+    }
+    .btn-mic { background: #48cae4; }
+    .btn-speak { background: #0096c7; }
+
+    /* Mobile */
+    @media (max-width: 700px) {
+      .container {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌐 Doctor ↔ Patient Translator</h1>
+  </header>
+
+  <div class="container">
+    <!-- Doctor Panel -->
+    <div class="panel">
+      <h2>👨‍⚕️ Doctor</h2>
+      <div class="lang-select">
+        <label>Doctor's Language:</label>
+        <select id="doctor-lang">
+          <option value="en" selected>English</option>
+          <option value="ur">Urdu</option>
+        </select>
+      </div>
+        <div class="lang-select">
+        <label>patient's Language:</label>
+        <select id="doctor-lang2">
+          <option value="en" selected>English</option>
+          <option value="ur-PK">Urdu</option>
+        </select>
+      </div>
+
+      <div class="transcripts">
+        <div class="block">
+          <h4>Doctor Speech</h4>
+          <div id="doctor-original" class="output"></div>
+        </div>
+        <div class="block">
+          <h4>Translated for Patient</h4>
+          <div id="doctor-translated" class="output"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-mic"onclick="startDoctor('doctor-original', 'doctor-translated', 'doctor-lang', 'doctor-lang2')">🎤 Speak</button>
+         <button class="btn-mic" onclick="stopDoctor()">🎤Stop</button>
+        <button class="btn-speak" onclick="speakForPatient('doctor-translated')">🔊 Speak to Patient</button>
+      </div>
+    </div>
+
+    <!-- Patient Panel -->
+    <div class="panel">
+      <h2>🧑 Patient</h2>
+      <div class="lang-select">
+        <label>Patient's Language:</label>
+        <select id="patient-lang">
+          <option value="ur" selected>Urdu</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+       <div class="lang-select">
+        <label>Doctors Language:</label>
+        <select id="patient-lang2">
+          <option value="ur" selected>Urdu</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+
+      <div class="transcripts">
+        <div class="block">
+          <h4>Patient Speech</h4>
+          <div id="patient-original" class="output"></div>
+        </div>
+        <div class="block">
+          <h4>Translated for Doctor</h4>
+          <div id="patient-translated" class="output"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn-mic" onclick="startDoctor('patient-original','patient-translated','patient-lang','patient-lang2')">🎤 Speak</button>
+        <button class="btn-speak" onclick="stopDoctor()()">🎤 Stop</button>
+         <button class="btn-speak" onclick="speakForPatient('patient-translated')">🔊 Speak to Doctor</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+
+  function speak(text) {
+    const toLang = document.getElementById("doctor-lang2").value;
+    const voices = speechSynthesis.getVoices();
+
+    // Try to find a browser/system voice for the selected language
+    const selectedVoice = voices.find(v => v.lang === toLang);
+
+    if (selectedVoice) {
+        // Use browser TTS if available
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.voice = selectedVoice;
+        utterance.lang = toLang;
+        utterance.rate = 1;
+        speechSynthesis.speak(utterance);
+    } else {
+        // Fallback to Google Translate TTS
+        console.warn(`⚠️ Voice for ${toLang} not found. Using Google TTS fallback.`);
+        const audio = new Audio(
+            `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${toLang}&q=${encodeURIComponent(text)}`
+        );
+        audio.play();
+    }
+}
+
+function speakForPatient(doctor_trans) {
+    const text = document.getElementById(doctor_trans).innerText.trim();
+    if (!text) return;
+
+    // Dynamically call speak with selected language
+    speak(text);
+}
+
+// Ensure voices load
+speechSynthesis.onvoiceschanged = () => {
+    console.log("Available voices:", speechSynthesis.getVoices());
+};
+
+
+
+
+async function translateText(text, fromLang, toLang) {
+  try {
+    let res = await fetch(
+      `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`
+    );
+    let data = await res.json();
+    return data.responseData.translatedText;
+  } catch (err) {
+    console.error("Translation error:", err);
+    return "⚠️ Translation failed";
+  }
+}
+
+
+let audioStream;
+let mediaRecorder;
+let audioChunks = [];
+
+function startDoctor(originalId, translatedId, fromLangId, toLangId) {
+const originalBox = document.getElementById(originalId);
+  const translatedBox = document.getElementById(translatedId);
+
+  const fromLang = document.getElementById(fromLangId).value;
+  const toLang = document.getElementById(toLangId).value;
+  //
+  
+  //
+          
+
+  // 🎤 Start recording audio
+  navigator.mediaDevices.getUserMedia({ audio: true })
+    .then(stream => {
+      audioStream = stream;
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.start();
+
+      const recognition = new webkitSpeechRecognition();
+       recognition.lang = fromLang === "en" ? "en-US" : "ur-PK"; 
+       recognition.continuous = true;
+        recognition.interimResults = true;
+         recognition.onstart = () =>
+          { originalBox.innerText = "🎙️ Listening..."; translatedBox.innerText = ""; };
+//            recognition.onresult = async (event) =>
+//             { let transcript = ""; 
+//             for (let i = event.resultIndex; i < event.results.length; i++) {
+//      result = event.results[i];
+//     if (result.isFinal) {
+//         originalBox.innerText += result[0].transcript + " ";  // append confirmed text
+//     } else {
+//         // show partial without overwriting final
+//         originalBox.innerText = originalBox.innerText + result[0].transcript;
+//     }
+// }
+
+//             //  originalBox.innerText = transcript;
+//             }
+let finalTranscript = "";
+
+recognition.onresult = function(event) {
+    let interimTranscript = "";
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+        let result = event.results[i];
+        if (result.isFinal) {
+            // final words -> permanent store
+            finalTranscript += result[0].transcript + " ";
+        } else {
+            // temporary words -> show live
+            interimTranscript += result[0].transcript;
+        }
+    }
+
+    // show both: final + interim
+    originalBox.innerText = finalTranscript + interimTranscript;
+};
+
+             recognition.start();
+
+      // originalBox.innerText = "🎙️ Listening...";
+
+
+      audioChunks = [];
+      mediaRecorder.ondataavailable = event => {
+        audioChunks.push(event.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        // Create Blob from chunks
+        const audioBlob = new Blob(audioChunks, { type: "audio/wav" });
+
+        // ✅ Send audio to backend
+        const formData = new FormData();
+        formData.append("audio", audioBlob);
+        formData.append("fromLang", fromLang);
+        
+
+
+        const response = await fetch("/speech_to_text/", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.transcript) {
+          // originalBox.innerText = "Doctor Speech Captured 🎤";
+          //  translatedBox.innerText = data.transcript;
+
+           translatedBox.innerText = await translateText(data.transcript,fromLang,toLang); // show AssemblyAI text
+        } else {
+          translatedBox.innerText = "⚠️ Error: " + (data.error || "Unknown");
+        }
+      };
+
+      // Stop after 5 seconds (for demo, you can add button)
+    //   setTimeout(() => {
+    //     mediaRecorder.stop();
+    //   }, 5000);
+    })
+    .catch(err => {
+      alert("Mic access denied: " + err);
+    });}
+    function stopDoctor() {
+
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+   
+    mediaRecorder.stop();
+  }
+   if (recognition) {
+        recognition.stop();  // stop speech recognition
+        recognition = null;
+    }
+    if (audioStream) {
+// stop all audio tracks to fully stop mic
+audioStream.getTracks().forEach(track => track.stop());
+audioStream = null;
+}
+}
+</script>
+
+</body>
+</html>
